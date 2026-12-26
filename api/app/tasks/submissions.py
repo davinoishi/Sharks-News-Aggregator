@@ -285,6 +285,7 @@ def fetch_url_metadata(url: str) -> dict:
             output_format='json',
             include_comments=False,
             include_tables=False,
+            with_metadata=True,
         )
 
         if extracted:

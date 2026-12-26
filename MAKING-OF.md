@@ -182,3 +182,17 @@ schema (same sha256), a job goes through the queue. Web: `npm audit` 0, lint wit
 The test suite gives 277 passed, 2 failed on both; my test had the LLM clustering switched off, so CI has the last word there.
 
 - The first migration run failed on old and new alike: my empty database lacked the start scripts from `infra/postgres/init`.
+
+**Merged as #182 and live since 15:25 MST.** Database dump first, the old images kept as `:pre-dec26`. Seven addresses answered with the same
+status and the same size before and after. Half an hour later: 66 jobs finished, 6 new articles, only the known
+Fear the Fin error.
+
+### Later, 26 Dec: a green pull request that would have lost every title
+
+Dependabot's next one, #183 (`trafilatura` 1.8.0 → 1.12.2, `lxml` 5.1.0 → 5.4.0), passed all checks. Run on 14 real articles, old beside new, the text
+came out much the same, and title and date were empty in all 14. No error, no warning. trafilatura 1.12 leaves the metadata out of
+its JSON unless asked with `with_metadata=True`. A link sent in through `/submit` would have arrived without a title.
+
+Fixed in `fetch_url_metadata`, with a test that fails without it: 277 tests had passed because none of them looked at the title.
+
+Seen, not changed: the same function reads `description`, a key trafilatura calls `excerpt`. So it has always been empty.
