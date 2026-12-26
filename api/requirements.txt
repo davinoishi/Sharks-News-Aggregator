@@ -27,7 +27,7 @@ scikit-learn==1.10.0
 
 # Data Validation
 pydantic>=2.7,<3
-pydantic-settings>=2.14.2
+pydantic-settings>=2.16.4
 
 # Utilities
 python-dateutil==2.9.0.post0
