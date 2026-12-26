@@ -85,7 +85,7 @@ Background Workers:
 - NLTK (Natural language processing)
 
 **Frontend:**
-- Next.js 14 (React framework)
+- Next.js 16 (React framework)
 - TypeScript
 - Tailwind CSS
 - Client-side rendering

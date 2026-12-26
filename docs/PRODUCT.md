@@ -100,7 +100,7 @@ teams.
 
 **Technical constraints**
 
-- Next.js 14 App Router + TypeScript + Tailwind; the feed page is client-side.
+- Next.js 16 App Router + TypeScript + Tailwind; the feed page is client-side.
 - All backend calls go through Next.js proxy routes under `web/app/api/`; the
   FastAPI URL is never exposed to the browser.
 - Backend: FastAPI, SQLAlchemy, PostgreSQL, Celery + Redis, Docker Compose.

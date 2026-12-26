@@ -26,9 +26,10 @@ export const fetchCache = 'default-cache';
 export async function generateMetadata({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
-  const topic = findTagTopic(params.slug);
+  const { slug } = await params;
+  const topic = findTagTopic(slug);
   if (!topic) return {};
 
   return pageMetadata({
@@ -38,8 +39,13 @@ export async function generateMetadata({
   });
 }
 
-export default function TagRoute({ params }: { params: { slug: string } }) {
-  const topic = findTagTopic(params.slug);
+export default async function TagRoute({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const topic = findTagTopic(slug);
   // Allowlist, not pass-through: without this the route would mint an
   // indexable URL for any slug a crawler invented.
   if (!topic) notFound();

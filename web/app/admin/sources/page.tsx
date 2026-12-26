@@ -28,10 +28,6 @@ export default function AdminSourcesPage() {
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'active' | 'broken' | 'stale' | 'disabled'>('all');
 
-  useEffect(() => {
-    loadSources();
-  }, []);
-
   const loadSources = async () => {
     try {
       setLoading(true);
@@ -48,6 +44,10 @@ export default function AdminSourcesPage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    loadSources();
+  }, []);
 
   const formatTime = (timestamp: string | null) => {
     if (!timestamp) return 'Never';

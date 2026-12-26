@@ -32,7 +32,7 @@ health check is not getting JSON back, it is not talking to this API.
 
 | Layer | Technology | Purpose |
 |-------|------------|---------|
-| Frontend | Next.js 14 (React) | Server-side rendered web interface |
+| Frontend | Next.js 16 (React) | Server-side rendered web interface |
 | API | FastAPI (Python) | REST API for feed and submissions |
 | Task Queue | Celery | Async task processing (ingestion, enrichment) |
 | Scheduler | Celery Beat | Periodic task scheduling |
