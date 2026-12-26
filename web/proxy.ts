@@ -33,7 +33,7 @@ function safeEqual(a: string, b: string): boolean {
   return mismatch === 0;
 }
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   if (!ADMIN_PASSWORD) {
     return new NextResponse('Admin panel is not configured.', { status: 503 });
   }

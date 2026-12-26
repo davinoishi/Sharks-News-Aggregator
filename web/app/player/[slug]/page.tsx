@@ -21,9 +21,10 @@ export const fetchCache = 'default-cache';
 export async function generateMetadata({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
-  const topic = findPlayerTopic(params.slug);
+  const { slug } = await params;
+  const topic = findPlayerTopic(slug);
   if (!topic) return {};
 
   return pageMetadata({
@@ -33,8 +34,13 @@ export async function generateMetadata({
   });
 }
 
-export default function PlayerRoute({ params }: { params: { slug: string } }) {
-  const topic = findPlayerTopic(params.slug);
+export default async function PlayerRoute({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const topic = findPlayerTopic(slug);
   // Every entity in the database would otherwise be an indexable URL. 47 have
   // coverage and ~150 exist; publishing them all is programmatic SEO on a
   // domain with no backlinks. One page ships, Search Console decides the rest.

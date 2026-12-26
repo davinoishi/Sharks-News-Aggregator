@@ -4,7 +4,7 @@ import { INTERNAL_API_URL, ADMIN_API_KEY } from '../../config';
 /**
  * Catch-all proxy for every backend /admin/* endpoint.
  *
- * - Gated by middleware (HTTP Basic) like the rest of /api/admin/*.
+ * - Gated by proxy.ts (HTTP Basic) like the rest of /api/admin/*.
  * - Injects the server-side X-Admin-API-Key (never exposed to the browser).
  * - Forwards path + query (GET) and body (POST) to the FastAPI backend.
  *

@@ -76,7 +76,7 @@ otherwise. PR numbers are in the individual entries.
 
 ## Architecture context (read before any brief)
 
-- **Stack:** FastAPI + SQLAlchemy + Celery (`api/`), Next.js 14 App Router (`web/`),
+- **Stack:** FastAPI + SQLAlchemy + Celery (`api/`), Next.js 16 App Router (`web/`),
   Postgres 16, Redis 7, all via `docker-compose.yml`. Deployed on a Raspberry Pi 5
   behind a nobgp tunnel.
 - **Proxy design:** the browser never talks to FastAPI. All requests go through
@@ -121,7 +121,7 @@ where given, otherwise High→P1, Medium→P2, Low→P3.
 | R2-U2 | P2 | Usability | No dark mode — Tailwind `dark:` variants + toggle. |
 | R2-U3 | P2 | Usability | "Load more" only — add page numbers / URL-synced infinite scroll for deep links. |
 | R2-A4 | P2 | Architecture | No circuit breaker on OpenRouter calls — add one to avoid cascading failures. |
-| R2-S5 | P3 | Security | Replace custom `safeEqual` in `middleware.ts` with `crypto.timingSafeEqual`. |
+| R2-S5 | P3 | Security | Replace custom `safeEqual` in `web/proxy.ts` with `crypto.timingSafeEqual`. |
 | R2-O6 | P3 | Operations | No `deploy.resources.limits` in compose — cap CPU/mem so a runaway worker can't starve the Pi. |
 | R2-O7 | P3 | Operations | `restart: unless-stopped` everywhere can restart-loop under disk/mem pressure — add `on-failure` + delay. |
 | R2-U4 | P3 | Usability | No keyboard shortcuts (`j/k`, `/`, `?`). |
