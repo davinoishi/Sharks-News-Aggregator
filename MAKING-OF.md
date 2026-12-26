@@ -134,3 +134,36 @@ to 1fff6ac, then `docker compose -f docker-compose.yml -f docker-compose.pi.yml 
 
 Not checked: whether Next 14.2.35 behaves differently on Node 22 anywhere the smoke paths
 don't reach (admin pages, link submission).
+
+## Session 5 — 26 Dec 2026: Next.js 16, and a pin that kept the news coming
+
+Davin approved upgrading Next.js as part of the home security check. PR #172, merged as `4c15a75`.
+
+**WRONG THEORY: go to Next.js 15.** That was the plan told to Davin. Version 15 gets fixes only until
+31 Jan 2027, five weeks away, so the target became 16.5.3 with React 19.
+
+**WRONG THEORY: two critical holes applied to us.** The advisory list names 26 entries for 14.2.35. The two
+critical ones didn't fit this site: the image library they need wasn't installed. One high entry, a
+server-side request forgery (CVE-2026-44578), did list our version.
+
+**Changed:** Next 14.2.35 → 16.5.3, React 18 → 19, Node 22.23.4 → 22.24.0, `middleware.ts` → `proxy.ts`, awaited
+`params` on the player and tag pages, ESLint 9.
+
+**Went wrong on the way.**
+- `docker-verify` failed on something else: a fresh API image couldn't reach Redis. kombu 5.7.0 (3 Nov) no
+  longer brings `packaging` along. Nobody had rebuilt the API since, so the live site was fine, and the next
+  rebuild would have stopped the news. Pinned `kombu==5.6.2`; all seven checks then passed.
+- The push was refused: Claude's token may not change workflow files. `ci.yml` still tests on Node 22.23.4
+  while the image has 22.24.0, the same mismatch as in session 4, this time known.
+- The first side-by-side comparison ran before the test image was built, and proved nothing. Repeated.
+
+**Tested before deploy:** the new build beside the live one on pi5-ai2, 30 addresses. The same answers except
+three odd spellings of admin addresses, now 401 instead of 404. Four attempts to get around the admin login:
+all 401. Screenshots look the same, no console errors.
+
+**Deployed 13:01 MST** with `--no-deps`, then the database, Redis and backup containers from fresh images.
+Live: Next.js 16.5.3 on v22.24.0, ready in 256 ms, PostgreSQL 16.16, Redis 7.4.12. 941 clusters and 4,376 raw
+items in the database, a collection run went on seconds after the restart. Signed out at the public address:
+`/` 200, `/admin` and `/%61dmin` 401.
+
+Seen, not looked into: the Fear the Fin feed answers 403. Its last stored item is from 7 Dec (UTC), so this is older than the upgrade.
