@@ -12,6 +12,9 @@ updates:
           - "minor"
           - "patch"
     ignore:
+      # Majors need a person: Tailwind 4, ESLint 10 and TypeScript 7 each failed the checks (PRs #105 to #107).
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
       # Next.js major upgrades need manual review and testing
       - dependency-name: "next"
         update-types: ["version-update:semver-major"]
@@ -31,6 +34,18 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    ignore:
+      # Majors need a person.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # 5.7.0 needs `packaging` without installing it (see requirements.txt); celery 5.7 goes with it.
+      - dependency-name: "kombu"
+        versions: [">=5.7.0"]
+      - dependency-name: "celery"
+        versions: [">=5.7.0"]
+      # atproto 0.0.75 needs httpx below 0.29, and pip then refuses the whole list (PR #181).
+      - dependency-name: "httpx"
+        versions: [">=0.29.0"]
 
   - package-ecosystem: "docker"
     directory: "/"

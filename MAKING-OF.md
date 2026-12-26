@@ -167,3 +167,18 @@ items in the database, a collection run went on seconds after the restart. Signe
 `/` 200, `/admin` and `/%61dmin` 401.
 
 Seen, not looked into: the Fear the Fin feed answers 403. Its last stored item is from 7 Dec (UTC), so this is older than the upgrade.
+
+### Later, 26 Dec: the pull requests that had been waiting since July
+
+Six from Dependabot were open. Four were closed: Tailwind 4, ESLint 10 and TypeScript 7 fail the checks, and `eslint-config-next` 16.2.10
+is older than what `main` has. The two groups (#102, #165) were rebuilt by Dependabot, and #165 came back as #181.
+
+**#181 can't be installed.** It raises `httpx` to 0.29.0, and `atproto` 0.0.75 wants it below that. pip refuses the whole list. It also raises
+`kombu` to 5.7.0, the version pinned away this morning: Dependabot reads a pin as something to raise, not as a decision.
+So this change takes the other 14 updates and the whole web group, and tells Dependabot about `kombu`, `celery` and `httpx`.
+
+**Tested on pi5-ai2, old beside new, on throwaway databases:** four pages answer the same, all migrations give the identical
+schema (same sha256), a job goes through the queue. Web: `npm audit` 0, lint without errors, types and build fine.
+The test suite gives 277 passed, 2 failed on both; my test had the LLM clustering switched off, so CI has the last word there.
+
+- The first migration run failed on old and new alike: my empty database lacked the start scripts from `infra/postgres/init`.
