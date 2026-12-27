@@ -196,3 +196,14 @@ its JSON unless asked with `with_metadata=True`. A link sent in through `/submit
 Fixed in `fetch_url_metadata`, with a test that fails without it: 277 tests had passed because none of them looked at the title.
 
 Seen, not changed: the same function reads `description`, a key trafilatura calls `excerpt`. So it has always been empty.
+
+**#186 merged and live since 16:56 MST on 26 Dec**, for the api, worker and beat. Health, API description, front page and feed: same status and same size
+before and after. A restart sets the collection timer back to zero, so for the first while the log shows no new collection. That is not a fault.
+
+### Later, 26 Dec: Dependabot had been watching an empty folder
+
+The Docker section of `dependabot.yml` pointed at `/`. The Dockerfiles are in `api/` and `web/`. In 77 pull requests Dependabot never opened one for Docker,
+and nothing said so. It came out only when Davin asked how Dependabot is set up.
+
+Pointing it at the right folders is half of it. `python:3.12-slim` has no patch number, so there is nothing to raise: the image changes under
+the same name and only a rebuild with a fresh pull brings it in. Now `python:3.12.16-slim`, the version already running. Python 3.13 and later stay out.
