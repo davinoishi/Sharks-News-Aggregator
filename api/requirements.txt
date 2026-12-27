@@ -35,4 +35,4 @@ python-dotenv==1.2.4
 watchfiles==1.3.0
 
 # Social Media
-atproto==0.0.75
+atproto==0.0.76
