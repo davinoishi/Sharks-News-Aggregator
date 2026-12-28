@@ -112,6 +112,24 @@ def test_scoreboard_stub_is_case_insensitive():
     assert is_scoreboard_stub("SHARKS VS KNIGHTS LIVE SCORE")
 
 
+def test_scoreboard_stub_matches_start_time_listing():
+    # Inside The Rink's per-fixture pages, seen at the top of the live feed.
+    assert is_scoreboard_stub(
+        "Maple Leafs vs. Sharks: Start Time, TV & Preview, Jan. 2, 2027 - Inside The Rink"
+    )
+    assert is_scoreboard_stub("Sharks at Flames: Start Time, TV & Preview, Dec. 29, 2026")
+
+
+def test_scoreboard_stub_keeps_written_previews_and_start_time_news():
+    assert not is_scoreboard_stub("Sharks vs. Kings start time moved to 5 p.m.")
+    assert not is_scoreboard_stub("Sharks announce new start time for Kings game")
+    assert not is_scoreboard_stub(
+        "AHL Game Preview: San Jose Barracuda at Bakersfield Condors with Projected Lines 12/27/2026"
+    )
+    assert not is_scoreboard_stub("Preview/Lines #40: Goodrow Remembers Niemi Fondly")
+    assert not is_scoreboard_stub("Kraken vs. Sharks PREVIEW: Somehow a game with stakes comes to Seattle")
+
+
 def test_scoreboard_stub_matches_bare_schedule_pages():
     # No marker words at all — the title is only teams, a date, and the
     # publisher. Structure is the only tell.
