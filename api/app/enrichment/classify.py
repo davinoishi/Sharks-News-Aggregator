@@ -42,6 +42,10 @@ _EVENT_KEYWORDS = {
     'opinion': ['think', 'believe', 'opinion', 'analysis', 'why', 'should'],
 }
 
+# Sharks front office, matched as whole words in the title. Update when the GM
+# changes: the roster sync doesn't cover management.
+_FRONT_OFFICE_RE = re.compile(r"\bgrier\b", re.IGNORECASE)
+
 _EVENT_KEYWORD_PATTERNS = {
     event_type: [re.compile(r'\b' + re.escape(keyword) + r'\b') for keyword in keywords]
     for event_type, keywords in _EVENT_KEYWORDS.items()
@@ -95,6 +99,11 @@ def check_sharks_relevance(db: Session, title: str, entity_ids: List[int]) -> bo
     ]
 
     if any(keyword in text_lower for keyword in sharks_keywords):
+        return True
+
+    # Front office: not on the CapWages roster, so never an entity, yet headlines
+    # name the GM without naming the team ("Mike Grier's Veteran Acquisitions...").
+    if _FRONT_OFFICE_RE.search(title):
         return True
 
     # Only count non-team entities (players, coaches, staff) for relevance.

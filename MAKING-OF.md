@@ -207,3 +207,40 @@ and nothing said so. It came out only when Davin asked how Dependabot is set up.
 
 Pointing it at the right folders is half of it. `python:3.12-slim` has no patch number, so there is nothing to raise: the image changes under
 the same name and only a rebuild with a fresh pull brings it in. Now `python:3.12.16-slim`, the version already running. Python 3.13 and later stay out.
+
+### Later, 26 Dec: `atproto` 0.0.76, the first update decided without Davin
+
+Davin approved that small Dependabot updates are tested, merged and put live without asking him. #188 was the first here: `atproto`, the library that posts to Bluesky,
+two days old and with "Breaking changes" in its notes (the post's fingerprint is no longer equal to its text). Posting for real is not a test, so a stand-in server took
+Bluesky's place: one post with a link card, two hashtags, an accent and an emoji, one plain post, one refused. Old and new sent exactly the same.
+
+- The first comparison also said "same", and meant nothing: both had crashed on missing settings, with the same error text. Read the output before the verdict.
+
+Live since about 21:08 MST. The real Bluesky login works with the new version, and is refused with a wrong password.
+
+## Session 6 — 27 Dec 2026: three games from next week at the top of the feed
+
+Davin reported two things: a Pro Hockey Rumors article on Mike Grier was missing, and the top three stories were empty previews with dates in the future.
+
+**The dates.** The three pages are Inside The Rink's per-game pages, found through Google Alerts. They give no publish date. `extract_published_date`
+falls back to the first `<time>` element, and on these pages that is puck drop. The age gate only ever asked "too old?", never "in the future?".
+So "Maple Leafs vs. Sharks", collected 26 Dec, was stored as published 2027-01-03 00:00Z and would have stayed on top until then. The title filter knew "how to watch" but not "Start Time, TV & Preview".
+Two of the same kind (14 and 16 Dec games) had been through before, unnoticed.
+
+**The missing article.** It was not missed: raw item 33325 was collected at 03:18Z on 28 Dec, nine minutes after publication, and thrown away two seconds later. The title names neither the Sharks nor
+a player, and Grier is not in the entity list, because the roster sync covers players only. The LLM had said relevant, HIGH, "the General Manager of the San Jose Sharks". Production runs it
+in evaluation mode, so its answer is logged and the keyword check decides.
+
+**Not done: letting the LLM decide.** In the last 30 days it would have added 329 items the keywords rejected. RM-2 in `docs/IMPROVEMENT_PLAN.md` already ruled that out in July, on the same shape of numbers.
+
+**Changed, on the local branch `claude/future-dates-and-previews`, not committed or live:**
+- a page date in the future is ignored in favour of the feed's date; a feed date in the future is capped at now;
+- a matchup title followed by ": Start Time," counts as a stub;
+- "Grier" as a whole word in a title counts as relevant. A name in the code, to be changed when the GM changes.
+
+**Tested on pi5-ai2** in throwaway containers without network, from the live image. That image has no pytest, so a small stand-in runner ran three test files: old code 50 passed and 5 failed (the five new
+checks that should fail), new code 55 passed. Replayed on the 4,185 stored titles: the filter newly blocks five, all Inside The Rink game pages, and the Grier rule lets in two that had been rejected.
+The full suite and ruff have not run; CI does that.
+
+Seen, not changed: `/api/health` says `degraded: true` because of Fear the Fin (403, 11,000 failed fetches). SF Gate's feed answers 404 but counts zero errors, so health calls it fine. The Mercury News and
+Sharks Audio Network feeds also show no errors and no items in the last 30 days; why was not checked.

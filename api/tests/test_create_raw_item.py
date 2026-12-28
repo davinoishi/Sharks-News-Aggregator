@@ -153,6 +153,45 @@ def test_verify_age_falls_back_to_feed_date_when_page_undated(db, source, monkey
     assert item is not None
 
 
+def test_verify_age_ignores_future_page_date(db, source, monkeypatch):
+    """An upcoming game's <time> is not a publication date → use the feed date."""
+    import app.tasks.ingest as ingest
+    from app.core.datetime_utils import ensure_aware
+
+    puck_drop = datetime.now(timezone.utc) + timedelta(days=6)
+    monkeypatch.setattr(ingest, "fetch_published_date", lambda url: puck_drop)
+
+    feed_date = datetime.now(timezone.utc) - timedelta(hours=3)
+    item = create_raw_item(
+        db, source.id, "https://test.example.com/fixture",
+        raw_title="Game next week", published_at=feed_date, verify_age=True,
+    )
+    assert ensure_aware(item.published_at) == feed_date
+
+
+def test_verify_age_rejects_item_with_only_a_future_page_date(db, source, monkeypatch):
+    """Future page date and no feed date is the same as undated → reject."""
+    import app.tasks.ingest as ingest
+
+    puck_drop = datetime.now(timezone.utc) + timedelta(days=6)
+    monkeypatch.setattr(ingest, "fetch_published_date", lambda url: puck_drop)
+
+    assert create_raw_item(
+        db, source.id, "https://test.example.com/fixture-undated",
+        raw_title="Game next week", published_at=None, verify_age=True,
+    ) is None
+
+
+def test_future_feed_date_is_capped_at_now(db, source):
+    from app.core.datetime_utils import ensure_aware
+
+    item = create_raw_item(
+        db, source.id, "https://test.example.com/scheduled", raw_title="Scheduled",
+        published_at=datetime.now(timezone.utc) + timedelta(days=2),
+    )
+    assert ensure_aware(item.published_at) <= datetime.now(timezone.utc)
+
+
 def test_extract_published_date_from_meta_tag():
     from app.tasks.ingest import extract_published_date
 

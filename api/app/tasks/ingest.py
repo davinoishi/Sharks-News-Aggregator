@@ -56,6 +56,15 @@ WATCH_VS_TITLE_RE = re.compile(r"^\s*watch\b.*\bvs\.?\b", re.IGNORECASE)
 # matchup: three things to watch").
 MATCHUP_STUB_RE = re.compile(r"\|\s*(?:nhl\s+)?matchup\s*\|", re.IGNORECASE)
 
+# Per-fixture stat pages titled "<Team> vs. <Team>: Start Time, TV & Preview,
+# <date>" (Inside The Rink publishes one for every game on the schedule, days
+# ahead). Requires a matchup AND "start time" opening a comma-separated listing,
+# so news about a start time ("Sharks vs. Kings start time moved to 5 p.m.")
+# still gets through.
+START_TIME_LISTING_RE = re.compile(
+    r"\b(?:vs\.?|at)\s[^:]*:\s*start time\s*,", re.IGNORECASE
+)
+
 # Marks a raw_item kept as evidence rather than as an article: it is a
 # machine-generated stub, it is never enriched, and the retroactive stub cleanup
 # must leave it alone. Read by freeze_eval_corpus to label low_value positives.
@@ -203,6 +212,8 @@ def is_scoreboard_stub(title: Optional[str]) -> bool:
     if MATCHUP_STUB_RE.search(title):
         return True
     if WATCH_VS_TITLE_RE.search(title):
+        return True
+    if START_TIME_LISTING_RE.search(title):
         return True
     return is_schedule_stub(title)
 
@@ -586,6 +597,12 @@ def create_raw_item(
     # items so we don't fetch the page on every poll.
     if verify_age:
         true_date = fetch_published_date(canonical_url)
+        if true_date and ensure_aware(true_date) > utcnow():
+            # Nothing is published in the future. This is some other date on the
+            # page — typically an upcoming game's <time> element — and storing it
+            # would pin the item to the top of the feed until that day.
+            logger.info("  Ignoring future page date %s: %s", true_date, canonical_url)
+            true_date = None
         effective_date = true_date or published_at
         if effective_date is None:
             # Reject undated items rather than letting them default to "now" and
@@ -599,6 +616,11 @@ def create_raw_item(
             )
             return None
         published_at = effective_date
+
+    # A feed can carry a future date too (scheduled posts, clock skew, a wrong
+    # timezone). Cap it at now, so it can't outrank genuinely newer items.
+    if published_at and ensure_aware(published_at) > utcnow():
+        published_at = utcnow()
 
     # Create new raw_item
     raw_item = RawItem(
