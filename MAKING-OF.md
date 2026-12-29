@@ -326,3 +326,15 @@ The Athletic's 4 were three old "How to watch" pages, caught as stubs, and one l
 A third `['Game', 'Game']` did no harm; presumably its story already had the tag. 15 items since 29 Nov have no story. Only these two are proven to have this cause; the older logs are gone. Not fixed; it has its own task.
 
 README's "21 active feeds" was counted again in the live database: 22 approved sources, less the internal User Submissions one.
+
+### Later, 29 Dec: docs merged, and the vanishing stories fixed on a branch
+
+PR #190 (README and this file, sessions 6 to 8) merged as `82f3f64`; the checkout on pi5-ai2 is at that commit, containers untouched.
+
+The fix for the repeated tag (T-404) is on the local branch `claude/repeated-tags`, **not pushed or live**: `openrouter.py` keeps the first of each tag, and `add_cluster_tag_associations` does the same to whatever list it gets.
+
+- Why no test caught it: the shared Postgres test session has autoflush on, production has it off. With it on, the "is it there already?" query writes the first copy and finds it. The new test turns it off.
+- The first run of the new test failed on the fixed code too, for another reason: with no "Game" tag in an empty database, the function calls `Tag.make_slug`, which does not exist (`Entity` has one, `Tag` does not). Never reached live, because all 12 tags are there.
+  Left as it is. The test now adds the tag first, as in production.
+- Tested on pi5-ai2 in throwaway containers without network: the live image, an empty Postgres 16, a small stand-in for pytest, two test files. Old code 46 passed and 3 failed: the three new checks, two of them with the live `UniqueViolation`. New code 49 passed.
+  The full suite and ruff have not run; CI does that.

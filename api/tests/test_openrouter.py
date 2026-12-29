@@ -73,6 +73,18 @@ def test_classify_filters_invalid_tags_and_events(svc, monkeypatch):
     assert result.event_type == "trade"
 
 
+def test_classify_drops_repeated_tags(svc, monkeypatch):
+    monkeypatch.setattr(
+        svc,
+        "_call_chat",
+        lambda *a, **k: (
+            {"tags": ["Game", "Injury", "Game"], "event_type": "game", "summary": "x"},
+            None,
+        ),
+    )
+    assert svc.classify_and_summarize("title").tags == ["Game", "Injury"]
+
+
 def test_classify_coerces_unknown_event_to_other(svc, monkeypatch):
     monkeypatch.setattr(
         svc, "_call_chat", lambda *a, **k: ({"tags": [], "event_type": "zzz"}, None)

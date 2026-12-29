@@ -1281,7 +1281,11 @@ def add_cluster_entity_associations(db: Session, cluster, entity_ids: List[int])
 
 def add_cluster_tag_associations(db: Session, cluster, tag_names: List[str]):
     """Add tag associations to a cluster."""
-    for tag_name in tag_names:
+    # Drop repeats first. Sessions run with autoflush off, so the "already
+    # exists" query below can't see a row added earlier in this same loop: a
+    # repeated name would insert twice, break the unique constraint and roll
+    # back the whole story.
+    for tag_name in dict.fromkeys(tag_names):
         # Get or create tag
         tag = db.query(Tag).filter(Tag.name == tag_name).first()
         if not tag:
