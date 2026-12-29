@@ -687,3 +687,38 @@ def test_relations_are_capped_per_cluster(pg_db):
         .count()
     )
     assert held <= settings.max_relations_per_cluster
+
+
+@pytest.mark.parametrize("joins_existing", [False, True])
+def test_repeated_tag_does_not_lose_the_story(pg_db, joins_existing):
+    """The LLM sometimes answers ["Game", "Game"].
+
+    Autoflush is off here because it is off in production (SessionLocal). With
+    it on, the "already exists" query flushes the first copy and finds it, and
+    this test would pass on the broken code.
+    """
+    from app.models import ClusterTag, Tag
+
+    pg_db.autoflush = False
+    if not pg_db.query(Tag).filter(Tag.name == "Game").first():
+        pg_db.add(Tag(name="Game", slug="game"))
+        pg_db.flush()
+    src = _source(pg_db)
+    now = datetime.utcnow()
+    title = "Sharks end two year shutout drought"
+    first = _cluster(pg_db, src, title, now, "other") if joins_existing else None
+
+    v = _variant(pg_db, src, title, now, "other")
+    cid = match_or_create_cluster(
+        pg_db, v, v.tokens, [], "other", src, tag_names=["Game", "Game"]
+    )
+    pg_db.flush()
+
+    if joins_existing:
+        assert cid == first
+    names = [
+        name for (name,) in pg_db.query(Tag.name)
+        .join(ClusterTag, ClusterTag.tag_id == Tag.id)
+        .filter(ClusterTag.cluster_id == cid)
+    ]
+    assert names == ["Game"]

@@ -345,7 +345,9 @@ class OpenRouterService:
 
         raw_tags = parsed.get("tags", [])
         if isinstance(raw_tags, list):
-            tags = [t for t in raw_tags if t in valid_tags]
+            # The model sometimes repeats a tag (["Game", "Game"]); keep the
+            # first of each, in order.
+            tags = list(dict.fromkeys(t for t in raw_tags if t in valid_tags))
         else:
             tags = []
 
