@@ -338,3 +338,23 @@ The fix for the repeated tag (T-404) is on the local branch `claude/repeated-tag
   Left as it is. The test now adds the tag first, as in production.
 - Tested on pi5-ai2 in throwaway containers without network: the live image, an empty Postgres 16, a small stand-in for pytest, two test files. Old code 46 passed and 3 failed: the three new checks, two of them with the live `UniqueViolation`. New code 49 passed.
   The full suite and ruff have not run; CI does that.
+
+### Later, 29 Dec: the repeated-tag fix is live
+
+Davin said yes. PR #191, merged as `a100a0c` after the full suite passed on Postgres; api, worker and beat rebuilt on pi5-ai2 at 12:59 MST. First collection at 13:09: 21 feeds fetched, no errors, one new story saved. The rollback images were removed after that.
+Not seen yet: a repeated tag arriving on the live site and surviving.
+
+**WRONG THEORY: re-run the lost items and they fall into place.** Two things were wrong with it.
+- Running enrichment again would fail. The article row is saved before the step that crashed, and its address must be unique. The stored article has to be handed to `match_or_create_cluster` directly.
+- Only 1 of the 2 shutout items had a story to join. A dry run of all 15, rolled back, gave 4 that join a story and 11 that start a new one. The Bluesky job posts any active story it has not posted yet, however old, so filling the gaps would have sent
+  November game recaps out as news.
+
+So one was attached: The Hockey News' "Sharks End Over Two Year Long Shutout Drought", now the second source of story 7334, which was already on Bluesky. The other 14 were left without a story: a YouTube Short on the same shutout and 13 items from 28 Nov to 23 Dec.
+
+### Later, 29 Dec: a tag missing from the database (T-405)
+
+`add_cluster_tag_associations` was meant to create a tag it can't find, but called `Tag.make_slug`, which never existed. Now it does, with the same rule as `Entity.make_slug`. On the branch `claude/tag-make-slug`, not live when this was written.
+
+- WRONG THEORY, from earlier today: the bug never matters, because all 12 tags are there. True on the live site only. The starting list in `infra/postgres/init/001_init.sql` has 11, without Opinion, and no migration adds it, so on a fresh install the first
+  article tagged Opinion would have been lost. Live has had an Opinion row since 12 May, with no colour; how it got there was not found.
+- Tested as before, in throwaway containers on pi5-ai2: old code 49 passed and 1 failed (the new check, `AttributeError`), new code 50 passed.

@@ -722,3 +722,26 @@ def test_repeated_tag_does_not_lose_the_story(pg_db, joins_existing):
         .filter(ClusterTag.cluster_id == cid)
     ]
     assert names == ["Game"]
+
+
+def test_tag_missing_from_database_is_created(pg_db):
+    """A tag with no row yet is created, not fatal to the story."""
+    from app.models import ClusterTag, Tag
+
+    pg_db.autoflush = False  # as in production
+    src = _source(pg_db)
+    name = "Brand New Tag"
+    assert not pg_db.query(Tag).filter(Tag.name == name).first()
+
+    v = _variant(pg_db, src, "Sharks story with an unknown tag", datetime.utcnow(), "other")
+    cid = match_or_create_cluster(
+        pg_db, v, v.tokens, [], "other", src, tag_names=[name]
+    )
+    pg_db.flush()
+
+    slugs = [
+        slug for (slug,) in pg_db.query(Tag.slug)
+        .join(ClusterTag, ClusterTag.tag_id == Tag.id)
+        .filter(ClusterTag.cluster_id == cid)
+    ]
+    assert slugs == ["brand-new-tag"]

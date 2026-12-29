@@ -2,6 +2,8 @@
 Tag model - represents story tags (News, Rumors, Injury, etc.).
 """
 
+import re
+
 from sqlalchemy import Column, DateTime, Integer, String
 from sqlalchemy.orm import relationship
 
@@ -36,6 +38,12 @@ class Tag(Base):
 
     def __repr__(self):
         return f"<Tag(id={self.id}, name='{self.name}', slug='{self.slug}')>"
+
+    @classmethod
+    def make_slug(cls, name: str) -> str:
+        """Convert a tag name to its URL-friendly slug, as Entity does."""
+        slug = re.sub(r'[^\w\s-]', '', name.lower())
+        return re.sub(r'[-\s]+', '-', slug).strip('-')
 
     def to_dict(self):
         """Convert to dictionary for API responses."""
