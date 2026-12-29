@@ -244,3 +244,85 @@ The full suite and ruff have not run; CI does that.
 
 Seen, not changed: `/api/health` says `degraded: true` because of Fear the Fin (403, 11,000 failed fetches). SF Gate's feed answers 404 but counts zero errors, so health calls it fine. The Mercury News and
 Sharks Audio Network feeds also show no errors and no items in the last 30 days; why was not checked.
+
+### Later, 27 Dec: live
+
+Davin said yes. PR #189, merged as `bafbd00`; the full suite passed on Postgres and ruff was clean (`web` and `docker-build` skipped, nothing of theirs changed). Live on pi5-ai2 since 22:08 MST for the api, worker and beat.
+
+- The first push failed: a plain shell on ai-workers has no GitHub login, on purpose. The route is a stored token given to one noBGP command at a time ("GitHub on AI-Workers" in the bos-records README). Read that before pushing.
+- The cleanup's match list was printed before it ran: the same five Inside The Rink pages as in the replay, nothing else. It deleted 5 items and 3 clusters.
+- Raw item 33325 was run again by hand, because a rejected item is never looked at twice. The Grier article is story 7279, fifth in the public feed at 22:09 MST.
+
+After the scheduled collection at 22:18 MST: 18 sources fetched, Fear the Fin the only error, no story dated in the future. Not seen yet: a new Inside The Rink page being caught on arrival.
+
+### Later, 27 Dec: four sources retired
+
+Davin's decision: the four sources that deliver nothing go. Set to `rejected` in the live database at 22:22 MST, not deleted, because deleting a source also deletes its articles (Fear the Fin still has 8 stored).
+Active feeds 19 → 15, and `/api/health` went from `degraded: true` to `false`.
+
+Why each was silent: Fear the Fin and The Mercury News answer 403, SF Gate 404. **Sharks Audio Network was never dead:** 2,465 episodes, the newest from that morning, and not one has a `<link>`, only the audio file.
+Ingest drops entries without a link and says nothing. The report to Davin had called it a source that delivers nothing, which was true and pointed the wrong way.
+
+Still open: a 403 or 404 counts as a success with zero items whenever the error page happens to parse. Only Fear the Fin's page did not, so only Fear the Fin ever showed up in the health check.
+README source list corrected; it also still named NHL.com and Yahoo, both rejected long ago. `initial_sources.csv` is unchanged, so a fresh install would add three of the four again.
+
+### Later, 27 Dec: looking for new sources, and finding we already had them
+
+Davin asked for a search for unused sources, with Codex and Antigravity searching too. Three lists: Claude (web search plus the feeds tested from pi5-ai2), Codex (live web search, could not open raw feeds), Gemini
+(`ask-gemini` has its tools switched off, so names from memory; 16 of 20 without an address, by its own count).
+
+**WRONG THEORY: a good site without a direct feed is coverage we miss.** Each working feed's last 14 days were compared with the stored items by address and title. Already collected through SportSpyder or
+Google Alerts: The Hockey News Sharks 28 of 28, The Athletic Sharks 4 of 4, Sharks Hockey Digest 9 of 10, Inside The Rink 7 of 7, Sports Radio Service 5 of 5, The Macklin Years 3 of 4, Locked On Sharks 14 of 15 (the 15th was 37 minutes old).
+The Fin Factor podcast looked new, 0 of 3, until its titles turned up in the YouTube items with "(Ep 311)" behind them.
+
+**Really new: one.** The Teal Triangle, a Substack Codex found: 3 posts in 14 days, none collected. Its titles ("The Teal Week That Was.") would fail the keyword check, so it needs `skip_relevance_check`.
+
+What a direct feed does buy: speed (median delay now 12 to 76 minutes) and not depending on two aggregators, which bring 1,966 of the 2,183 stories of the last 30 days, 90%.
+
+- The Hockey News feed is named in the head of its own Sharks page, `https://thehockeynews.com/rss/NHLSJS/full`. The guessed addresses gave 404 and 410. Codex and web search both called it unknown.
+- Dead or silent: the Barracuda's Bluesky account (last post Jan 2025), The Shark Head (2023), Markerzone's feed (nothing in 14 days). Reddit answered 404 and 429. No feed found for sjbarracuda.com.
+- The first overlap run hung in one of Claude's own regular expressions on a large page and was stopped.
+
+Nothing was added to the live site.
+
+### Later, 27 Dec: six feeds added
+
+Davin's choice. Live since 22:40 MST as sources 34 to 39: The Teal Triangle, The Hockey News Sharks, The Athletic Sharks, Sharks Hockey Digest, The Macklin Years, Sports Radio Service Sharks. Active feeds 15 → 21.
+Five skip the keyword check, like the older Sharks-only sources. The Athletic keeps it: 7 of its 11 pieces from the last 14 days were league-wide.
+
+- The first insert failed and saved nothing. SQLAlchemy put all six in one statement and cast to `sourcecategory`; the database type is `source_category`. Plain SQL with the right cast worked.
+- First run, no errors: 6 items, 3 of them stories (two from The Teal Triangle, one from Sharks Hockey Digest). The other 3 were old "How to watch" pages from The Athletic, caught as stubs. The other three feeds brought nothing new,
+  as measured: everything in them was already stored.
+- The Sharks Hockey Digest story is about the Sea Lions, San Jose's women's team. San Jose Hockey Now already brings those in, so it was left.
+
+## Session 7 — 28 Dec 2026: an iOS app, scoped and dropped
+
+T-381 (split from idea-bank task T-021 on 27 Dec) asked to take Sharks News to native iOS. Davin asked only for the decisions, not the build.
+Claude listed eight groups of decisions from `docs/PRODUCT.md` and the README: why an app at all (push, "new since I last looked", widget) versus ntfy or an installable website;
+personal build or App Store (rule 4.2 on thin wrappers, rule 5.2 on the "Sharks" name); SwiftUI, wrapper, React Native or website; version 1 scope;
+the API as a contract that installed apps freeze; the `wplepla23gjn.nobgp.link` tunnel hostname baked into a binary; privacy and push device IDs; yearly Xcode upkeep.
+
+- Assumed, and wrong: that the US$99 Apple developer account might still be needed. Davin already has it, for the bus game.
+- Decision: won't do. T-381 closed as won't do on 28 Dec. Nothing was built and no code changed.
+
+## Session 8 — 29 Dec 2026: the six new feeds after a day and a half
+
+The check booked on 27 Dec (T-380). Read-only on pi5-ai2, from 22:41 MST on 27 Dec to about 12:45 MST on 29 Dec.
+
+**Fetching: clean.** 228 fetches of each of the six feeds, and no failed fetch or ingest error in the worker log for any source. An error count of zero proves nothing here, because a 403 whose page parses counts as a success (T-377), so the
+log was searched for the "httpx fetch failed" line instead. The same search finds the 403s and 404 of Fear the Fin, The Mercury News and SF Gate from before they were retired. Each feed was also opened from the worker: 200, with 5 to 200 entries, all with links.
+
+- WRONG THEORY, for a minute: Sports Radio Service is blocked. It answered 403 to a test that called itself a browser. With the app's own name, `SharksNewsAggregator/1.0`, it answers 200 with 5 entries.
+
+**What they brought:** 13 items, 9 of them stories: Sharks Hockey Digest 4, The Teal Triangle 2, The Hockey News, The Macklin Years and Sports Radio Service 1 each, The Athletic 0. In the same time Google Alerts brought 73 stories and SportSpyder 64.
+The Athletic's 4 were three old "How to watch" pages, caught as stubs, and one league-wide piece, stopped by the keyword check as intended.
+
+**Duplicates: one.** No address was stored twice. But the Sea Lions' win of 27 Dec is two stories, 7272 (San Jose Hockey Now) and 7293 (Sharks Hockey Digest). No Sea Lions player is in the entity list, so there is little to match on. Judged the same game from the titles.
+
+**Off-topic: none of the 9.** Two are about the Sea Lions and two about the Barracuda, all San Jose teams.
+
+**Found on the way, not from the new feeds: stories that vanish.** Raw items 33523 ("Sharks End Over Two Year Long Shutout Drought") and 33612 are stored but belong to no story, so the site never shows them. The LLM answered `tags=['Game', 'Game']`.
+`openrouter.py` keeps the repeat, `add_cluster_tag_associations` asks the database whether the tag is there, and with `autoflush=False` the first copy is not there yet. Both are added, `cluster_tags_cluster_id_tag_id_key` refuses, and the story is rolled back.
+A third `['Game', 'Game']` did no harm; presumably its story already had the tag. 15 items since 29 Nov have no story. Only these two are proven to have this cause; the older logs are gone. Not fixed; it has its own task.
+
+README's "21 active feeds" was counted again in the live database: 22 approved sources, less the internal User Submissions one.
