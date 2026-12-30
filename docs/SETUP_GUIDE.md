@@ -89,18 +89,20 @@ docker-compose logs api
 
 ### 3. Import Initial Sources from CSV
 
-The `initial_sources.csv` file contains the pre-configured seed news sources. Production has since grown to 20 approved sources (additional sources are added over time and managed in the `sources` table).
+The `initial_sources.csv` file lists the feeds approved in production, with their settings (last matched 29 Dec 2026).
 
 **Dry run first (preview what will be imported):**
 
 ```bash
-docker-compose exec api python -m app.scripts.import_sources /app/../initial_sources.csv --dry-run
+docker compose cp initial_sources.csv api:/tmp/
+docker compose exec api python -m app.scripts.import_sources /tmp/initial_sources.csv --dry-run
 ```
 
 **Actually import the sources:**
 
 ```bash
-docker-compose exec api python -m app.scripts.import_sources /app/../initial_sources.csv
+docker compose cp initial_sources.csv api:/tmp/
+docker compose exec api python -m app.scripts.import_sources /tmp/initial_sources.csv
 ```
 
 You should see output like:
@@ -348,7 +350,8 @@ docker-compose down -v
 docker-compose up -d --build
 
 # Re-import data
-docker-compose exec api python -m app.scripts.import_sources /app/../initial_sources.csv
+docker compose cp initial_sources.csv api:/tmp/
+docker compose exec api python -m app.scripts.import_sources /tmp/initial_sources.csv
 docker-compose exec api python -m app.scripts.seed_entities
 ```
 

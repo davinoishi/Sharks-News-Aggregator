@@ -358,3 +358,33 @@ So one was attached: The Hockey News' "Sharks End Over Two Year Long Shutout Dro
 - WRONG THEORY, from earlier today: the bug never matters, because all 12 tags are there. True on the live site only. The starting list in `infra/postgres/init/001_init.sql` has 11, without Opinion, and no migration adds it, so on a fresh install the first
   article tagged Opinion would have been lost. Live has had an Opinion row since 12 May, with no colour; how it got there was not found.
 - Tested as before, in throwaway containers on pi5-ai2: old code 49 passed and 1 failed (the new check, `AttributeError`), new code 50 passed.
+
+## Session 9 — 29 Dec 2026: no backup, but a rebuild that works
+
+The question was how to get the database off the Pi (T-125). Davin's answer: don't. The only reason for a backup was to stop a rebuilt app from reposting old stories, and the Bluesky account already shows what was posted.
+
+**Checked before agreeing.** The public Bluesky API returned the last 800 posts, each with its article link. But an empty database would have reposted: `post_new_clusters` only looks in its own table and has no age limit.
+
+**What changed** (branch `claude/rebuild-without-reposts`, not live when this was written):
+- With no posts of its own on record, the app reads the date of the account's newest post, keeps it in `site_metrics`, and never posts a story with an article from before it. If Bluesky can't be read, it posts nothing.
+- `initial_sources.csv` now lists the 21 live feeds. It had 9 of them, plus 8 that were dropped.
+- `infra/postgres/init/003_add_cluster_game_identifier.sql`, and a test that compares the models with what a fresh install creates.
+
+**WRONG THEORY: the story's own date will do.** The first version compared `first_seen_at`. That is the date of the article that created the story, and an older one can join later: 69 of the 965 live stories have an article older than their
+`first_seen_at`. The function that would have corrected it, `attach_variant_to_cluster`, is never called. The rule now looks at the articles.
+
+**WRONG THEORY: two small changes are enough.** A rehearsal on an empty database, built the way compose does it, collected all 21 feeds and could not store one story: `column clusters.game_identifier does not exist`. The column is in the model and on the live
+site, but not in the setup SQL, and the Alembic baseline skips tables that already exist. Any real rebuild since that column was added would have failed.
+
+Two more that only a rebuild would have shown:
+- The documented import command read `/app/../initial_sources.csv`, which is not in the image.
+- The importer could not set `skip_relevance_check` (10 feeds) or `description_unreliable` (Google Alerts). Both are CSV columns now.
+
+**The rehearsal, second run** (throwaway containers on pi5-ai2, live feeds, signed-out Bluesky reads, a recorder in place of posting, LLM off so rules only): 188 articles, 51 stories. The old rule would have posted 49. The new one posted 1, an article the live site
+did not have yet. With the LLM on, the numbers will differ.
+
+**Tests:** 11 new, all pass. On the old code the 3 reposting cases, the "Bluesky can't be read" case and the schema test fail. The full suite and ruff had not run when this was written; CI does that.
+
+Not solved: `.env` exists only on the Pi, as far as I know, so a rebuild means entering or reissuing its keys.
+
+> **The lesson:** a rebuild plan nobody has run is a guess. The first run of this one failed at the first story.

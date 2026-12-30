@@ -3,12 +3,72 @@ BlueSky posting tasks for Celery.
 
 Handles scheduled posting of new clusters and retrying failed posts.
 """
-from datetime import timedelta
+import math
+from datetime import datetime, timedelta, timezone
+from typing import Optional
+
+from sqlalchemy import select
 
 from app.core.config import settings
 from app.core.database import SessionLocal
 from app.core.datetime_utils import utcnow
 from app.tasks.celery_app import celery
+
+# SiteMetrics key: unix time of the account's newest post when this database was
+# new. Stories from before it are never posted. Absent on a database that has
+# always done its own posting.
+REBUILD_CUTOFF_KEY = "bluesky_rebuild_cutoff"
+
+
+def get_rebuild_cutoff(db, service) -> Optional[datetime]:
+    """
+    Time before which stories must not be posted, or None for no limit.
+
+    A rebuilt app starts with an empty database, so it doesn't know what it
+    already posted, and the feeds hand it a week of old stories. The BlueSky
+    account does know: anything first published before its newest post was
+    posted, or passed over, by the previous database.
+
+    A date, not a match on links: a post links one outlet's article, and after a
+    rebuild the feeds may only still carry another outlet's.
+
+    Read from BlueSky once, then kept, because old stories keep arriving after
+    the first new post. Raises if BlueSky can't be read; the caller must not
+    post then.
+    """
+    from app.core.db_utils import get_site_metric, set_site_metric
+    from app.models.bluesky_post import BlueSkyPost, PostStatus
+
+    stored = get_site_metric(db, REBUILD_CUTOFF_KEY)
+    if stored:
+        return datetime.fromtimestamp(stored, tz=timezone.utc)
+
+    if db.query(BlueSkyPost.id).filter(BlueSkyPost.status == PostStatus.POSTED).first():
+        return None
+
+    newest = service.newest_post_time()
+    if newest is None:
+        return None  # New account: nothing to repeat
+
+    cutoff = math.ceil(newest.timestamp())
+    set_site_metric(db, REBUILD_CUTOFF_KEY, cutoff)
+    return datetime.fromtimestamp(cutoff, tz=timezone.utc)
+
+
+def started_before(cutoff: datetime):
+    """
+    IDs of clusters with any article published up to ``cutoff``.
+
+    Not ``Cluster.first_seen_at``: that is the date of the article that created
+    the cluster, and an older one can join later.
+    """
+    from app.models import ClusterVariant, StoryVariant
+
+    return (
+        select(ClusterVariant.cluster_id)
+        .join(StoryVariant, StoryVariant.id == ClusterVariant.variant_id)
+        .where(StoryVariant.published_at <= cutoff)
+    )
 
 
 @celery.task(name="app.tasks.bluesky.post_new_clusters")
@@ -23,6 +83,8 @@ def post_new_clusters():
     - source_count >= bluesky_min_sources (default 1)
     - event_type != 'opinion'
     - Not already posted
+    - After a rebuild: first published after the account's newest post
+      (get_rebuild_cutoff)
     - 5-minute minimum between posts to avoid spam
     """
     if not settings.bluesky_enabled:
@@ -48,6 +110,15 @@ def post_new_clusters():
                     "message": f"Last post was {time_since_last.seconds}s ago, waiting for 5-minute cooldown"
                 }
 
+        service = get_service()
+        try:
+            cutoff = get_rebuild_cutoff(db, service)
+        except Exception as e:
+            return {
+                "status": "error",
+                "message": f"Not posting: can't read what BlueSky already has: {str(e)[:400]}"
+            }
+
         # Find clusters eligible for posting
         # Get cluster IDs that already have BlueSky posts
         posted_cluster_ids = db.query(BlueSkyPost.cluster_id).all()
@@ -58,14 +129,13 @@ def post_new_clusters():
             Cluster.status == ClusterStatus.ACTIVE,
             Cluster.source_count >= settings.bluesky_min_sources,
             Cluster.event_type != EventType.OPINION,
-            ~Cluster.id.in_(posted_cluster_ids) if posted_cluster_ids else True
+            ~Cluster.id.in_(posted_cluster_ids) if posted_cluster_ids else True,
+            ~Cluster.id.in_(started_before(cutoff)) if cutoff else True
         ).order_by(Cluster.first_seen_at.asc()).limit(5).all()
 
         if not eligible_clusters:
             return {"status": "no_clusters", "message": "No new clusters to post"}
 
-        # Get BlueSky service
-        service = get_service()
         if not service.health_check():
             return {"status": "error", "message": "BlueSky service is not available"}
 

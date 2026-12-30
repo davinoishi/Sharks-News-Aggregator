@@ -4,6 +4,7 @@ BlueSky social media posting service.
 Uses the AT Protocol SDK to post new story clusters to BlueSky.
 """
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Optional
 
 from app.core.config import settings
@@ -66,6 +67,34 @@ class BlueSkyService:
         except Exception:
             self._client = None  # Reset client on failure
             return False
+
+    def newest_post_time(self) -> Optional[datetime]:
+        """
+        When this account last posted, or None if it never has.
+
+        Reposts and replies don't count. Raises if BlueSky can't be read, so a
+        caller can tell "nothing posted yet" from "don't know".
+        """
+        try:
+            feed = self._get_client().get_author_feed(
+                self.handle, filter="posts_no_replies", limit=100
+            ).feed
+        except Exception:
+            self._client = None  # Reset client on failure
+            raise
+
+        if not feed:
+            return None
+        # A repost carries a reason, and its post belongs to someone else.
+        # indexed_at is set by BlueSky, not by whoever wrote the post.
+        times = [
+            datetime.fromisoformat(item.post.indexed_at)
+            for item in feed
+            if item.reason is None
+        ]
+        if not times:
+            raise RuntimeError("Only reposts in the latest 100 BlueSky entries")
+        return max(times)
 
     def create_post(
         self,

@@ -5,8 +5,9 @@ Import initial sources from CSV file into the database.
 Usage:
     python -m app.scripts.import_sources /path/to/initial_sources.csv
 
-Or from Docker:
-    docker-compose exec api python -m app.scripts.import_sources /app/../initial_sources.csv
+Or from Docker (the CSV is not in the image, so copy it in first):
+    docker compose cp initial_sources.csv api:/tmp/
+    docker compose exec api python -m app.scripts.import_sources /tmp/initial_sources.csv
 """
 import csv
 import sys
@@ -88,6 +89,23 @@ def parse_tier(tier_str: str) -> int:
         return 100
 
 
+# Optional yes/blank columns stored as true in the source's metadata, where
+# enrichment reads them.
+FLAG_COLUMNS = ('skip_relevance_check', 'description_unreliable')
+
+
+def parse_flags(row: dict) -> dict:
+    """Metadata flags set in a CSV row. Anything but yes or blank is an error."""
+    flags = {}
+    for column in FLAG_COLUMNS:
+        value = (row.get(column) or '').strip().lower()
+        if value == 'yes':
+            flags[column] = True
+        elif value:
+            raise ValueError(f"{column} must be yes or blank, not '{value}'")
+    return flags
+
+
 def import_sources_from_csv(csv_path: str, dry_run: bool = False) -> int:
     """
     Import sources from CSV file into database.
@@ -148,6 +166,8 @@ def import_sources_from_csv(csv_path: str, dry_run: bool = False) -> int:
                 if notes:
                     extra_metadata['notes'] = notes
 
+                extra_metadata.update(parse_flags(row))
+
                 # Create source object
                 source = Source(
                     name=name,
@@ -166,6 +186,8 @@ def import_sources_from_csv(csv_path: str, dry_run: bool = False) -> int:
                     print(f"  URL: {url}")
                     if feed_url:
                         print(f"  Feed: {feed_url}")
+                    for flag in parse_flags(row):
+                        print(f"  {flag}: yes")
                     print()
                 else:
                     try:
