@@ -102,6 +102,35 @@ docker compose exec -T db psql -U "${POSTGRES_USER:-sharks}" -d postgres \
 
 The two `count(*)` values should match (modulo writes since the dump was taken).
 
+## Rebuild without a backup
+
+There is no copy of the database off the Pi, by choice (29 Dec 2026): articles are deleted after
+30 days anyway, and the BlueSky account shows what was already posted.
+
+1. Put `.env` in place. It is not in git, so its passwords and keys are entered again or reissued.
+   `BLUESKY_HANDLE` must be the same account.
+2. Start the stack, then load the sources:
+
+   ```sh
+   docker compose cp initial_sources.csv api:/tmp/
+   docker compose exec api python -m app.scripts.import_sources /tmp/initial_sources.csv
+   ```
+
+3. Load the players now; the daily roster sync first runs a day after the start:
+
+   ```sh
+   docker compose exec worker celery -A app.tasks.celery_app:celery call app.tasks.sync_roster.sync_sharks_roster
+   ```
+
+What to expect:
+
+- The feeds bring back up to 7 days of news (`max_article_age_days`), fewer where a feed is short.
+- **No reposts.** With no posts of its own on record, the app reads the date of the account's newest
+  BlueSky post, keeps it (`site_metrics`, `bluesky_rebuild_cutoff`), and never posts a story that has
+  an article from before it. While BlueSky can't be read, it posts nothing.
+- A story published before that date but not yet posted is skipped. An admin can still post it by hand.
+- Page views and the total story count start again from zero.
+
 ## Off-device copies (manual)
 
 The nightly dumps live on the Pi. To survive a total device loss, copy them to a

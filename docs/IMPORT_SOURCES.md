@@ -18,7 +18,8 @@ docker-compose ps  # All services should show "Up"
 First, do a dry run to see what will be imported without actually saving to the database:
 
 ```bash
-docker-compose exec api python -m app.scripts.import_sources /app/../initial_sources.csv --dry-run
+docker compose cp initial_sources.csv api:/tmp/
+docker compose exec api python -m app.scripts.import_sources /tmp/initial_sources.csv --dry-run
 ```
 
 You'll see output like:
@@ -46,7 +47,8 @@ Dry run complete. Would import 15 sources
 If the preview looks good, run it for real:
 
 ```bash
-docker-compose exec api python -m app.scripts.import_sources /app/../initial_sources.csv
+docker compose cp initial_sources.csv api:/tmp/
+docker compose exec api python -m app.scripts.import_sources /tmp/initial_sources.csv
 ```
 
 Expected output:
@@ -173,8 +175,8 @@ You can edit `initial_sources.csv` to add/remove/modify sources.
 **CSV Format:**
 
 ```csv
-name,url,category,tier,ingest_method,feed_url,notes
-Source Name,https://example.com,official,1,rss,https://example.com/feed,Optional notes
+name,url,category,tier,ingest_method,feed_url,skip_relevance_check,description_unreliable,notes
+Source Name,https://example.com,official,1,rss,https://example.com/feed,yes,,Optional notes
 ```
 
 **Required columns:**
@@ -186,32 +188,26 @@ Source Name,https://example.com,official,1,rss,https://example.com/feed,Optional
 
 **Optional columns:**
 - `feed_url` - RSS feed URL (required for rss method)
+- `skip_relevance_check` - `yes` for a Sharks-only feed; blank sends every item through the relevance check
+- `description_unreliable` - `yes` when the feed's descriptions can belong to another article (Google Alerts)
 - `notes` - Internal notes
+
+The file lists the feeds approved in production (last matched 29 Dec 2026). When you add or
+drop a source on the live site, change it here too: a rebuild starts from this file.
 
 After editing, re-run the import:
 
 ```bash
-docker-compose exec api python -m app.scripts.import_sources /app/../initial_sources.csv
+docker compose cp initial_sources.csv api:/tmp/
+docker compose exec api python -m app.scripts.import_sources /tmp/initial_sources.csv
 ```
 
 ## Troubleshooting
 
 ### "File not found" error
 
-The path `/app/../initial_sources.csv` works because:
-- `/app` is the working directory inside the container
-- `..` goes up one level to the project root
-- `initial_sources.csv` is in the project root
-
-If it's not working, you can mount the CSV directly:
-
-```bash
-# Copy CSV into the container
-docker cp initial_sources.csv $(docker-compose ps -q api):/tmp/sources.csv
-
-# Then import
-docker-compose exec api python -m app.scripts.import_sources /tmp/sources.csv
-```
+The CSV is not part of the API image. Copy it into the container first
+(`docker compose cp`, as above), and again after the container is recreated.
 
 ### Database connection errors
 
